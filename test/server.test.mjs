@@ -89,7 +89,7 @@ test("provider list is limited to the requested services", () => {
   assert.doesNotThrow(() => validateProviderSelection([8, 11, 12], providers));
 });
 
-test("server serves the TV app and reports whether Gemini is configured", async (context) => {
+test("server serves the TV app and exposes health and Gemini configuration", async (context) => {
   const server = createAppServer();
   await new Promise((resolve) => server.listen(0, "127.0.0.1", resolve));
   context.after(() => new Promise((resolve, reject) => {
@@ -97,12 +97,15 @@ test("server serves the TV app and reports whether Gemini is configured", async 
   }));
   const baseUrl = `http://127.0.0.1:${server.address().port}`;
 
-  const [pageResponse, configResponse] = await Promise.all([
+  const [pageResponse, healthResponse, configResponse] = await Promise.all([
     fetch(baseUrl),
+    fetch(`${baseUrl}/api/health`),
     fetch(`${baseUrl}/api/config`),
   ]);
   assert.equal(pageResponse.status, 200);
   assert.match(await pageResponse.text(), /What are/);
+  assert.equal(healthResponse.status, 200);
+  assert.deepEqual(await healthResponse.json(), { ok: true });
   assert.equal(configResponse.status, 200);
   assert.deepEqual(await configResponse.json(), { region: "CA", llmConfigured: false });
 });

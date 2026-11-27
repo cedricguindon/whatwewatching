@@ -280,6 +280,10 @@ async function handleApi(request, response, pathname) {
     sendJson(response, 204, {});
     return;
   }
+  if (request.method === "GET" && pathname === "/api/health") {
+    sendJson(response, 200, { ok: true });
+    return;
+  }
   if (request.method === "GET" && pathname === "/api/config") {
     sendJson(response, 200, {
       region: process.env.DEFAULT_REGION || "CA",

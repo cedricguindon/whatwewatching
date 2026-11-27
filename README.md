@@ -6,12 +6,14 @@ A webOS TV app for collecting everyone's watch mood, then recommending movies an
 
 - Select from Netflix, Amazon Prime Video, Crave, and Pluto TV when TMDB lists them in your country. Title availability comes from TMDB; selections are preferences, not sign-ins to those services.
 - Add up to eight viewers and enter each person's name and what they feel like watching.
-- Use browser speech recognition when the TV/browser provides it, or type with the remote. LG Magic Remote microphone support varies by TV model and webOS version; the app always provides text entry.
+- Use browser speech recognition when the TV/browser provides and permits it, or type with the remote. LG Magic Remote microphone access varies by TV model and webOS version; the TV may deny microphone access to third-party apps, so text entry is always available.
 - Search TMDB for movies and series available on at least one selected service, including free/ad-supported Pluto TV listings, then ask Gemini to balance the group's requests and explain its picks.
 - If Gemini is not configured, show clearly labelled popular, well-rated picks instead.
 
 The app does not access streaming-service accounts or search their private catalogs. Availability is supplied by TMDB and may be incomplete or change. Only Netflix, Amazon Prime Video, Crave, and Pluto TV are included in the selectable-service list.
 When Gemini is configured, the backend sends the viewers' names and requests to Google's Gemini API to generate recommendations.
+
+If voice input reports that it is "not allowed", webOS has denied this app microphone access. This app uses the browser's speech-recognition API, not LG system voice control, and cannot override the TV's permission decision. Type with the Magic Remote keyboard; if its on-screen keyboard offers a microphone button, you can try that system-level dictation instead.
 
 ## Requirements
 
@@ -31,6 +33,14 @@ npm start
 ```
 
 Gemini is optional; omit `GEMINI_API_KEY` to use the non-AI fallback. The backend listens on port `3000` and all network interfaces by default. From a browser on the same network, open `http://<computer-LAN-IP>:3000` to try the app. Do not put API keys in the TV app or frontend.
+
+### If the TV cannot connect
+
+1. Make sure the server is running on the computer and prints `What We Watching backend listening on http://0.0.0.0:3000`.
+2. Find the computer's LAN IPv4 address (for example `192.168.1.20`). On Windows run `ipconfig`; on macOS/Linux run `ip addr` or check the active network connection settings. Do not use `localhost`, `127.0.0.1`, or the computer's public IP on the TV.
+3. On a phone connected to the same home Wi-Fi, open `http://<computer-LAN-IP>:3000/api/health`. It should show `{"ok":true}`. Then try the same address on the TV's browser if available.
+4. If it does not open on another device, allow inbound TCP port `3000` for Node.js on the computer's private/home network, and check that the TV and computer are not on guest Wi-Fi or isolated networks. Do not set up router port forwarding.
+5. If `/api/health` works on the TV browser but the app still cannot connect, re-enter exactly `http://<computer-LAN-IP>:3000` in the app and press **Connect**. The app's status message should then indicate whether the remaining problem is TMDB configuration rather than network reachability.
 
 ## Package and install on the TV
 

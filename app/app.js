@@ -160,7 +160,13 @@
       }
     };
     recognition.onerror = (event) => {
-      setStatus(status, `Speech input unavailable (${event.error || "error"}). You can type your request instead.`, true);
+      if (event.error === "not-allowed" || event.error === "service-not-allowed") {
+        setStatus(status, "The TV/browser denied microphone access to this app. Type your request with the remote, or try the keyboard's microphone if available.", true);
+      } else if (event.error === "audio-capture") {
+        setStatus(status, "No microphone is available to this app. Type your request with the remote instead.", true);
+      } else {
+        setStatus(status, `Speech input unavailable (${event.error || "error"}). Type your request with the remote instead.`, true);
+      }
     };
     recognition.onend = () => {
       button.disabled = false;
