@@ -1,29 +1,27 @@
 (function () {
   "use strict";
 
+  const REGION = "CA";
   const elements = {
     backendUrl: document.getElementById("backend-url"),
     connect: document.getElementById("connect-button"),
-    region: document.getElementById("region"),
     providers: document.getElementById("provider-list"),
     serviceStatus: document.getElementById("service-status"),
-    participants: document.getElementById("participants"),
-    addPerson: document.getElementById("add-person"),
+    suggestions: document.getElementById("suggestions"),
+    addSuggestion: document.getElementById("add-suggestion"),
     recommend: document.getElementById("recommend-button"),
     recommendationStatus: document.getElementById("recommendation-status"),
     resultsSection: document.getElementById("results-section"),
     results: document.getElementById("results"),
     modelBadge: document.getElementById("model-badge"),
     llmNote: document.getElementById("llm-note"),
-    participantTemplate: document.getElementById("participant-template"),
-    voiceNote: document.getElementById("voice-note"),
+    suggestionTemplate: document.getElementById("suggestion-template"),
+    suggestionPills: document.querySelectorAll(".suggestion-pill"),
   };
 
-  const speechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
   const storedBackend = localStorage.getItem("ww-backend-url");
   const inferredBackend = location.protocol === "http:" || location.protocol === "https:" ? location.origin : "";
   elements.backendUrl.value = storedBackend || inferredBackend;
-  elements.region.value = localStorage.getItem("ww-region") || "CA";
   let providers = [];
 
   function setStatus(element, message, isError) {
@@ -50,6 +48,64 @@
     return data;
   }
 
+  function getFocusableControls() {
+    return Array.from(document.querySelectorAll(
+      'a[href], button:not(:disabled), input:not(:disabled), select:not(:disabled), textarea:not(:disabled), [tabindex]:not([tabindex="-1"])',
+    )).filter((element) => element.getClientRects().length > 0 && element.getAttribute("aria-hidden") !== "true");
+  }
+
+  function moveFocusWithArrows(event) {
+    const directions = {
+      ArrowUp: { x: 0, y: -1 },
+      ArrowDown: { x: 0, y: 1 },
+      ArrowLeft: { x: -1, y: 0 },
+      ArrowRight: { x: 1, y: 0 },
+    };
+    const direction = directions[event.key];
+    if (!direction) return;
+
+    const current = document.activeElement;
+    if (current.matches("input:not([type=checkbox]), textarea, select")) return;
+
+    const controls = getFocusableControls();
+    if (!controls.length) return;
+    if (!controls.includes(current)) {
+      event.preventDefault();
+      controls[0].focus();
+      return;
+    }
+
+    const currentRect = current.getBoundingClientRect();
+    const currentCenter = {
+      x: currentRect.left + currentRect.width / 2,
+      y: currentRect.top + currentRect.height / 2,
+    };
+    let nearest = null;
+    let nearestScore = Infinity;
+
+    controls.forEach((control) => {
+      if (control === current) return;
+      const rect = control.getBoundingClientRect();
+      const center = { x: rect.left + rect.width / 2, y: rect.top + rect.height / 2 };
+      const dx = center.x - currentCenter.x;
+      const dy = center.y - currentCenter.y;
+      const forward = dx * direction.x + dy * direction.y;
+      if (forward <= 0) return;
+      const perpendicular = Math.abs(dx * direction.y - dy * direction.x);
+      const score = forward + perpendicular * 2;
+      if (score < nearestScore) {
+        nearest = control;
+        nearestScore = score;
+      }
+    });
+
+    if (nearest) {
+      event.preventDefault();
+      nearest.focus();
+      nearest.scrollIntoView({ block: "nearest", inline: "nearest" });
+    }
+  }
+
   function selectedProviderIds() {
     return Array.from(elements.providers.querySelectorAll("input[type=checkbox]:checked"))
       .map((checkbox) => Number(checkbox.value));
@@ -64,7 +120,7 @@
       elements.providers.append(empty);
       return;
     }
-    const saved = new Set(JSON.parse(localStorage.getItem(`ww-provider-ids-${elements.region.value}`) || "[]").map(Number));
+    const saved = new Set(JSON.parse(localStorage.getItem(`ww-provider-ids-${REGION}`) || "[]").map(Number));
     providers.forEach((provider) => {
       const label = document.createElement("label");
       label.className = "provider-option";
@@ -88,12 +144,11 @@
     } catch {
       localStorage.setItem("ww-backend-url", elements.backendUrl.value.trim());
     }
-    localStorage.setItem("ww-region", elements.region.value);
   }
 
   function saveSettings() {
     saveBackendAndRegion();
-    localStorage.setItem(`ww-provider-ids-${elements.region.value}`, JSON.stringify(selectedProviderIds()));
+    localStorage.setItem(`ww-provider-ids-${REGION}`, JSON.stringify(selectedProviderIds()));
   }
 
   async function loadProviders() {
@@ -105,7 +160,7 @@
       elements.llmNote.textContent = config.llmConfigured
         ? "Personalized group picks use the configured Gemini model."
         : "Gemini is not configured; recommendations will use popularity and ratings instead.";
-      const data = await api(`/api/providers?region=${encodeURIComponent(elements.region.value)}`);
+      const data = await api(`/api/providers?region=${REGION}`);
       providers = data.providers;
       renderProviders();
       setStatus(elements.serviceStatus, "Choose the services you use.", false);
@@ -116,74 +171,43 @@
     }
   }
 
-  function addParticipant(name, preferences) {
-    if (elements.participants.children.length >= 8) {
-      setStatus(elements.recommendationStatus, "You can add up to 8 viewers.", true);
+  function addSuggestion(preference) {
+    if (elements.suggestions.children.length >= 8) {
+      setStatus(elements.recommendationStatus, "You can add up to 8 suggestions.", true);
       return;
     }
-    const card = elements.participantTemplate.content.firstElementChild.cloneNode(true);
-    const nameInput = card.querySelector(".person-name");
-    const preferencesInput = card.querySelector(".person-preferences");
-    nameInput.value = name || "";
-    preferencesInput.value = preferences || "";
-    card.querySelector(".remove-person").addEventListener("click", () => {
-      if (elements.participants.children.length > 1) card.remove();
-      else {
-        nameInput.value = "";
-        preferencesInput.value = "";
-        nameInput.focus();
-      }
+    const card = elements.suggestionTemplate.content.firstElementChild.cloneNode(true);
+    const preferencesInput = card.querySelector(".suggestion-input");
+    preferencesInput.value = preference || "";
+    const suggestionNumber = elements.suggestions.children.length + 1;
+    card.querySelector(".suggestion-label").textContent = `Suggestion ${suggestionNumber}`;
+    card.querySelector(".suggestion-prompt").textContent = `What sounds good for suggestion ${suggestionNumber}?`;
+    card.querySelector(".remove-suggestion").addEventListener("click", () => {
+      if (elements.suggestions.children.length > 1) card.remove();
+      else preferencesInput.value = "";
+      Array.from(elements.suggestions.querySelectorAll(".suggestion-card")).forEach((suggestion, index) => {
+        const number = index + 1;
+        suggestion.querySelector(".suggestion-label").textContent = `Suggestion ${number}`;
+        suggestion.querySelector(".suggestion-prompt").textContent = `What sounds good for suggestion ${number}?`;
+      });
     });
-    const speechButton = card.querySelector(".speech-button");
-    if (speechRecognition) {
-      speechButton.hidden = false;
-      speechButton.addEventListener("click", () => startSpeechInput(card, preferencesInput, speechButton));
-    }
-    elements.participants.append(card);
+    elements.suggestions.append(card);
   }
 
-  function startSpeechInput(card, field, button) {
-    const recognition = new speechRecognition();
-    const status = card.querySelector(".speech-status");
-    recognition.lang = elements.region.value === "CA" ? "en-CA" : `en-${elements.region.value}`;
-    recognition.interimResults = false;
-    recognition.maxAlternatives = 1;
-    button.disabled = true;
-    setStatus(status, "Listening... speak now.", false);
-    recognition.onresult = (event) => {
-      const transcript = event.results?.[0]?.[0]?.transcript;
-      if (transcript) {
-        field.value = `${field.value.trim()}${field.value.trim() ? " " : ""}${transcript}`.slice(0, 500);
-        setStatus(status, "Voice request added.", false);
-      } else {
-        setStatus(status, "No speech was recognized. Try again or type your request.", true);
-      }
-    };
-    recognition.onerror = (event) => {
-      if (event.error === "not-allowed" || event.error === "service-not-allowed") {
-        setStatus(status, "The TV/browser denied microphone access to this app. Type your request with the remote, or try the keyboard's microphone if available.", true);
-      } else if (event.error === "audio-capture") {
-        setStatus(status, "No microphone is available to this app. Type your request with the remote instead.", true);
-      } else {
-        setStatus(status, `Speech input unavailable (${event.error || "error"}). Type your request with the remote instead.`, true);
-      }
-    };
-    recognition.onend = () => {
-      button.disabled = false;
-    };
-    try {
-      recognition.start();
-    } catch {
-      button.disabled = false;
-      setStatus(status, "Could not start speech input. You can type your request instead.", true);
-    }
-  }
-
-  function collectParticipants() {
-    return Array.from(elements.participants.querySelectorAll(".person-card")).map((card) => ({
-      name: card.querySelector(".person-name").value.trim(),
-      preferences: card.querySelector(".person-preferences").value.trim(),
-    }));
+  function collectSuggestions() {
+    const suggestions = Array.from(elements.suggestionPills)
+      .filter((pill) => pill.getAttribute("aria-pressed") === "true")
+      .map((pill) => pill.dataset.suggestion);
+    suggestions.push(...Array.from(elements.suggestions.querySelectorAll(".suggestion-input"))
+      .map((field) => field.value.trim())
+      .filter(Boolean));
+    const seen = new Set();
+    return suggestions.filter((suggestion) => {
+      const key = suggestion.toLocaleLowerCase();
+      if (seen.has(key)) return false;
+      seen.add(key);
+      return true;
+    });
   }
 
   function renderResults(data) {
@@ -195,14 +219,12 @@
       empty.className = "helper";
       empty.textContent = data.message || "No matches found. Try changing your services or requests.";
       elements.results.append(empty);
-      showResults();
       return;
     }
-    data.recommendations.forEach((item, index) => {
+    data.recommendations.forEach((item) => {
       const card = document.createElement("article");
       card.className = "result-card";
       card.tabIndex = 0;
-      if (index === 0) card.id = "first-result";
       const poster = document.createElement("img");
       poster.className = "poster";
       poster.alt = "";
@@ -226,14 +248,6 @@
       card.append(poster, content);
       elements.results.append(card);
     });
-    showResults();
-  }
-
-  function showResults() {
-    const firstResult = document.getElementById("first-result");
-    const target = firstResult || document.getElementById("results-heading");
-    target.focus();
-    target.scrollIntoView({ block: "start" });
   }
 
   async function findRecommendations() {
@@ -244,9 +258,9 @@
       setStatus(elements.recommendationStatus, "Select at least one streaming service first.", true);
       return;
     }
-    const participants = collectParticipants();
-    if (participants.some((person) => !person.name || !person.preferences)) {
-      setStatus(elements.recommendationStatus, "Give every viewer a name and a description of what they want to watch.", true);
+    const suggestions = collectSuggestions();
+    if (suggestions.length === 0) {
+      setStatus(elements.recommendationStatus, "Enter at least one suggestion for what to watch.", true);
       return;
     }
     elements.recommend.disabled = true;
@@ -255,7 +269,7 @@
       const data = await api("/api/recommendations", {
         method: "POST",
         headers: { "content-type": "application/json" },
-        body: JSON.stringify({ region: elements.region.value, providerIds, participants }),
+        body: JSON.stringify({ region: REGION, providerIds, suggestions }),
       });
       renderResults(data);
       setStatus(elements.recommendationStatus, "", false);
@@ -267,19 +281,17 @@
   }
 
   elements.connect.addEventListener("click", loadProviders);
-  elements.region.addEventListener("change", () => {
-    saveBackendAndRegion();
-    loadProviders();
-  });
   elements.backendUrl.addEventListener("change", saveSettings);
-  elements.addPerson.addEventListener("click", () => addParticipant("", ""));
+  elements.addSuggestion.addEventListener("click", () => addSuggestion(""));
   elements.recommend.addEventListener("click", findRecommendations);
+  elements.suggestionPills.forEach((pill) => {
+    pill.addEventListener("click", () => {
+      const selected = pill.getAttribute("aria-pressed") === "true";
+      pill.setAttribute("aria-pressed", String(!selected));
+    });
+  });
+  document.addEventListener("keydown", moveFocusWithArrows);
 
-  if (speechRecognition) {
-    elements.voiceNote.textContent = "Use the voice button to dictate a mood where speech recognition is supported, or type instead. TV/browser support varies.";
-  } else {
-    elements.voiceNote.textContent = "Speech recognition is not available in this browser. Type each viewer's request using the remote keyboard.";
-  }
-  addParticipant("", "");
+  addSuggestion("");
   if (storedBackend || inferredBackend) loadProviders();
 })();

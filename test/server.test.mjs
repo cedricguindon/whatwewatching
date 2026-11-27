@@ -6,6 +6,7 @@ import {
   formatGeminiError,
   parseModelPicks,
   validateProviderSelection,
+  validateRecommendationRequest,
 } from "../server.mjs";
 
 const candidates = [
@@ -87,6 +88,27 @@ test("provider list is limited to the requested services", () => {
   assert.throws(() => validateProviderSelection([10], providers), /Only Netflix, Amazon Prime Video, Crave, and Pluto TV/);
   assert.throws(() => validateProviderSelection([13], providers), /Only Netflix, Amazon Prime Video, Crave, and Pluto TV/);
   assert.doesNotThrow(() => validateProviderSelection([8, 11, 12], providers));
+});
+
+test("recommendation request accepts anonymous suggestions and ignores blank entries", () => {
+  const request = validateRecommendationRequest({
+    region: "US",
+    providerIds: [8],
+    suggestions: ["  Cozy mystery  ", "", "Space adventure"],
+  });
+  assert.deepEqual(request, {
+    region: "CA",
+    providerIds: [8],
+    suggestions: ["Cozy mystery", "Space adventure"],
+  });
+});
+
+test("recommendation request requires at least one non-empty suggestion", () => {
+  assert.throws(() => validateRecommendationRequest({
+    region: "CA",
+    providerIds: [8],
+    suggestions: ["", "  "],
+  }), /at least one suggestion/);
 });
 
 test("server serves the TV app and exposes health and Gemini configuration", async (context) => {

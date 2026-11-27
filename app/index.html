@@ -19,17 +19,8 @@
         <div class="section-heading">
           <div>
             <p class="step">FIRST, YOUR SERVICES</p>
-            <h2 id="setup-heading">Where can you watch?</h2>
+            <h2 id="setup-heading">Where can you watch in Canada?</h2>
           </div>
-          <label class="region-control">
-            <span>Country</span>
-            <select id="region">
-              <option value="CA">Canada</option>
-              <option value="US">United States</option>
-              <option value="GB">United Kingdom</option>
-              <option value="AU">Australia</option>
-            </select>
-          </label>
         </div>
         <div class="backend-row">
           <label for="backend-url">Backend address</label>
@@ -46,13 +37,43 @@
       <section class="panel people-panel" aria-labelledby="people-heading">
         <div class="section-heading">
           <div>
-            <p class="step">THEN, EVERYONE'S IN</p>
-            <h2 id="people-heading">Who's choosing tonight?</h2>
+            <p class="step">PICK A FEW OR WRITE YOUR OWN</p>
+            <h2 id="people-heading">What sounds good?</h2>
           </div>
-          <button id="add-person" class="button button-muted">+ Add viewer</button>
         </div>
-        <div id="participants" class="participants"></div>
-        <p class="helper voice-note" id="voice-note">Tell us the kind of show you're in the mood for. The TV may block app speech recognition; you can always type instead.</p>
+        <div class="preset-group" aria-labelledby="genre-heading">
+          <h3 id="genre-heading">Genres</h3>
+          <div class="suggestion-pills">
+            <button class="suggestion-pill" type="button" aria-pressed="false" data-suggestion="Comedy">Comedy</button>
+            <button class="suggestion-pill" type="button" aria-pressed="false" data-suggestion="Drama">Drama</button>
+            <button class="suggestion-pill" type="button" aria-pressed="false" data-suggestion="Mystery">Mystery</button>
+            <button class="suggestion-pill" type="button" aria-pressed="false" data-suggestion="Science fiction">Sci-fi</button>
+            <button class="suggestion-pill" type="button" aria-pressed="false" data-suggestion="Thriller">Thriller</button>
+            <button class="suggestion-pill" type="button" aria-pressed="false" data-suggestion="Action and adventure">Action</button>
+            <button class="suggestion-pill" type="button" aria-pressed="false" data-suggestion="Romance">Romance</button>
+            <button class="suggestion-pill" type="button" aria-pressed="false" data-suggestion="Fantasy">Fantasy</button>
+            <button class="suggestion-pill" type="button" aria-pressed="false" data-suggestion="Documentary">Documentary</button>
+            <button class="suggestion-pill" type="button" aria-pressed="false" data-suggestion="Animation">Animation</button>
+          </div>
+        </div>
+        <div class="preset-group" aria-labelledby="mood-heading">
+          <h3 id="mood-heading">Mood &amp; style</h3>
+          <div class="suggestion-pills">
+            <button class="suggestion-pill" type="button" aria-pressed="false" data-suggestion="Feel-good and uplifting">Feel-good</button>
+            <button class="suggestion-pill" type="button" aria-pressed="false" data-suggestion="Funny and lighthearted">Lighthearted</button>
+            <button class="suggestion-pill" type="button" aria-pressed="false" data-suggestion="Suspenseful and gripping">Suspenseful</button>
+            <button class="suggestion-pill" type="button" aria-pressed="false" data-suggestion="Cozy and relaxing">Cozy</button>
+            <button class="suggestion-pill" type="button" aria-pressed="false" data-suggestion="Mind-bending and thought-provoking">Mind-bending</button>
+            <button class="suggestion-pill" type="button" aria-pressed="false" data-suggestion="Family-friendly">Family-friendly</button>
+            <button class="suggestion-pill" type="button" aria-pressed="false" data-suggestion="Short episodes">Short episodes</button>
+          </div>
+        </div>
+        <div class="custom-suggestions-heading">
+          <h3>Custom suggestions</h3>
+          <button id="add-suggestion" class="button button-muted">+ Add custom</button>
+        </div>
+        <div id="suggestions" class="suggestions-list"></div>
+        <p class="helper">Choose any pills and add custom ideas; you can mix them together.</p>
         <button id="recommend-button" class="button button-primary">Find something for us</button>
         <p id="recommendation-status" class="status" role="status"></p>
       </section>
@@ -67,17 +88,15 @@
         </div>
         <div id="results" class="results-grid"></div>
       </section>
-      <footer>Streaming availability via TMDB and may change. This product uses the TMDB API but is not endorsed or certified by TMDB. When configured, Gemini receives the viewers' names and requests to make recommendations. <span id="llm-note"></span></footer>
+      <footer>Streaming availability via TMDB and may change. This product uses the TMDB API but is not endorsed or certified by TMDB. When configured, Gemini receives your suggestions to make recommendations. <span id="llm-note"></span></footer>
     </main>
-    <template id="participant-template">
-      <article class="person-card">
-        <div class="person-card-top">
-          <label class="person-name-label">Viewer name<input class="person-name" type="text" maxlength="60" placeholder="Name"></label>
-          <button class="remove-person" type="button" aria-label="Remove viewer">Remove</button>
+    <template id="suggestion-template">
+      <article class="suggestion-card">
+        <div class="suggestion-card-top">
+          <span class="suggestion-label"></span>
+          <button class="remove-suggestion" type="button">Remove</button>
         </div>
-        <label class="preferences-label">What sounds good?<textarea class="person-preferences" rows="2" maxlength="500" placeholder="Funny and light, a clever mystery, space adventures..."></textarea></label>
-        <button class="speech-button button button-muted" type="button" hidden>🎙 Speak your mood</button>
-        <p class="speech-status status" aria-live="polite"></p>
+        <label class="preferences-label"><span class="suggestion-prompt"></span><textarea class="suggestion-input" rows="2" maxlength="500" placeholder="Funny and light, a clever mystery, space adventures..."></textarea></label>
       </article>
     </template>
     <script src="app.js"></script>

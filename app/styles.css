@@ -19,6 +19,7 @@ body {
   margin: 0;
   min-width: 320px;
   min-height: 100vh;
+  min-height: 100dvh;
   background:
     radial-gradient(ellipse at 75% 0%, rgb(91 70 27 / 20%), transparent 44rem),
     #101218;
@@ -39,14 +40,21 @@ a {
   outline-offset: 4px;
 }
 
-:focus-visible {
+:focus {
   outline: 3px solid var(--accent);
+  outline-offset: 4px;
+}
+
+.provider-option:focus-within {
+  outline: 3px solid var(--accent);
+  outline-offset: 4px;
 }
 
 .app-shell {
-  width: min(1120px, 100%);
-  margin: 0 auto;
-  padding: 46px 36px 30px;
+  width: 100%;
+  min-height: 100vh;
+  min-height: 100dvh;
+  padding: clamp(24px, 3.2vh, 42px) clamp(28px, 4vw, 76px);
 }
 
 .hero {
@@ -95,7 +103,7 @@ footer {
 }
 
 .section-heading,
-.person-card-top,
+.suggestion-card-top,
 .backend-row {
   display: flex;
   align-items: center;
@@ -115,13 +123,6 @@ footer {
 h2 {
   margin: 0;
   font-size: 23px;
-}
-
-.region-control {
-  display: grid;
-  gap: 6px;
-  color: var(--muted);
-  font-size: 13px;
 }
 
 input,
@@ -204,25 +205,66 @@ textarea {
   color: #ff9a94;
 }
 
-.participants {
+.suggestions-list {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 14px;
 }
 
-.person-card {
+.preset-group {
+  margin: 18px 0;
+}
+
+.preset-group h3,
+.custom-suggestions-heading h3 {
+  margin: 0 0 10px;
+  font-size: 16px;
+}
+
+.suggestion-pills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 9px;
+}
+
+.suggestion-pill {
+  min-height: 42px;
+  padding: 9px 15px;
+  border: 1px solid #454956;
+  border-radius: 999px;
+  background: #11141b;
+  color: #f5f5f7;
+  font-size: 15px;
+  cursor: pointer;
+}
+
+.suggestion-pill[aria-pressed="true"] {
+  border-color: var(--accent);
+  background: var(--accent);
+  color: #17130a;
+  font-weight: 700;
+}
+
+.custom-suggestions-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  margin: 22px 0 12px;
+}
+
+.suggestion-card {
   padding: 16px;
   border: 1px solid #353945;
   border-radius: 12px;
   background: #14171f;
 }
 
-.person-card-top {
+.suggestion-card-top {
   align-items: flex-end;
   margin-bottom: 13px;
 }
 
-.person-name-label,
 .preferences-label {
   display: grid;
   flex: 1;
@@ -231,7 +273,7 @@ textarea {
   font-size: 13px;
 }
 
-.remove-person {
+.remove-suggestion {
   padding: 8px 3px;
   border: 0;
   background: transparent;
@@ -267,14 +309,6 @@ textarea {
   font-size: 17px;
 }
 
-.speech-button {
-  margin-top: 10px;
-}
-
-.voice-note {
-  margin: 14px 0 0;
-}
-
 .results-section {
   padding: 25px;
   border: 1px solid #2b2e38;
@@ -297,12 +331,6 @@ textarea {
   border: 1px solid #333744;
   border-radius: 11px;
   background: #11141b;
-}
-
-.result-card:focus-visible,
-#results-heading:focus-visible {
-  outline: 3px solid var(--accent);
-  outline-offset: 4px;
 }
 
 .poster {
@@ -343,12 +371,51 @@ footer {
   line-height: 1.5;
 }
 
+@media (min-width: 1200px) and (min-height: 800px) {
+  .hero {
+    margin-bottom: 26px;
+  }
+
+  .panel,
+  .results-section {
+    padding: 30px;
+  }
+
+  input,
+  select,
+  .button,
+  .provider-option,
+  .suggestion-pill {
+    min-height: 52px;
+    font-size: 17px;
+  }
+
+  .provider-option input {
+    min-height: auto;
+  }
+
+  .helper,
+  .status {
+    font-size: 15px;
+  }
+
+  .result-title {
+    font-size: 21px;
+  }
+
+  .result-meta,
+  .availability,
+  .reason {
+    font-size: 15px;
+  }
+}
+
 @media (max-width: 700px) {
   .app-shell {
     padding: 28px 18px 24px;
   }
 
-  .participants,
+  .suggestions-list,
   .results-grid {
     grid-template-columns: 1fr;
   }

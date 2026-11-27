@@ -7,8 +7,9 @@ const ROOT = fileURLToPath(new URL(".", import.meta.url));
 const WEB_ROOT = join(ROOT, "app");
 const TMDB_API = "https://api.themoviedb.org/3";
 const GEMINI_API = "https://generativelanguage.googleapis.com/v1beta/models";
+const REGION = "CA";
 const MAX_BODY_BYTES = 16_384;
-const MAX_PARTICIPANTS = 8;
+const MAX_SUGGESTIONS = 8;
 const MAX_PROVIDERS = 4;
 const WATCH_MONETIZATION_TYPES = ["flatrate", "free", "ads"];
 const providerCache = new Map();
@@ -51,13 +52,6 @@ async function tmdbRequest(path, params = {}) {
   return response.json();
 }
 
-function validateRegion(value) {
-  if (typeof value !== "string" || !/^[A-Z]{2}$/.test(value)) {
-    throw new HttpError(400, "Choose a valid two-letter country/region code.");
-  }
-  return value;
-}
-
 export function filterSupportedProviders(providers) {
   const seen = new Set();
   return providers.flatMap((provider) => {
@@ -76,11 +70,11 @@ export function validateProviderSelection(providerIds, supportedProviders) {
   }
 }
 
-function validateRecommendationRequest(body) {
+export function validateRecommendationRequest(body) {
   if (!body || typeof body !== "object" || Array.isArray(body)) {
     throw new HttpError(400, "Request body must be a JSON object.");
   }
-  const region = validateRegion(body.region);
+  const region = REGION;
   if (!Array.isArray(body.providerIds) || body.providerIds.length < 1 || body.providerIds.length > MAX_PROVIDERS) {
     throw new HttpError(400, `Select between 1 and ${MAX_PROVIDERS} streaming services.`);
   }
@@ -88,21 +82,16 @@ function validateRecommendationRequest(body) {
   if (providerIds.some((id) => !Number.isInteger(id) || id < 1)) {
     throw new HttpError(400, "Streaming service selection is invalid. Reload the service list and try again.");
   }
-  if (!Array.isArray(body.participants) || body.participants.length < 1 || body.participants.length > MAX_PARTICIPANTS) {
-    throw new HttpError(400, `Add between 1 and ${MAX_PARTICIPANTS} viewers.`);
+  if (!Array.isArray(body.suggestions) || body.suggestions.length < 1 || body.suggestions.length > MAX_SUGGESTIONS) {
+    throw new HttpError(400, `Add between 1 and ${MAX_SUGGESTIONS} suggestions.`);
   }
-  const participants = body.participants.map((participant, index) => {
-    if (!participant || typeof participant !== "object") {
-      throw new HttpError(400, `Viewer ${index + 1} is invalid.`);
-    }
-    const name = typeof participant.name === "string" ? participant.name.trim().slice(0, 60) : "";
-    const preferences = typeof participant.preferences === "string" ? participant.preferences.trim().slice(0, 500) : "";
-    if (!name || !preferences) {
-      throw new HttpError(400, `Enter a name and what each viewer would like to watch (viewer ${index + 1}).`);
-    }
-    return { name, preferences };
-  });
-  return { region, providerIds, participants };
+  const suggestions = body.suggestions
+    .map((suggestion) => typeof suggestion === "string" ? suggestion.trim().slice(0, 500) : "")
+    .filter(Boolean);
+  if (suggestions.length === 0) {
+    throw new HttpError(400, "Enter at least one suggestion for what to watch.");
+  }
+  return { region, providerIds, suggestions };
 }
 
 async function getSupportedProviders(region) {
@@ -194,7 +183,7 @@ function rankWithoutModel(candidates) {
     }));
 }
 
-async function getModelPicks(candidates, participants) {
+async function getModelPicks(candidates, suggestions) {
   const apiKey = process.env.GEMINI_API_KEY;
   if (!apiKey) return { picks: rankWithoutModel(candidates), usedModel: false };
 
@@ -211,10 +200,10 @@ async function getModelPicks(candidates, participants) {
         parts: [{
           text: [
             "Recommend up to 6 movie or TV-show candidates for this group.",
-            "Balance the viewers' preferences, and explain briefly why each title may work for the group.",
+            "Balance the group's suggestions, and explain briefly why each title may work.",
             "Only choose candidates from the supplied list. Never invent titles, streaming availability, or facts.",
             'Return only JSON in this shape: {"recommendations":[{"id":123,"mediaType":"movie","reason":"..."}]}.',
-            `Viewers: ${JSON.stringify(participants)}`,
+            `Suggestions: ${JSON.stringify(suggestions)}`,
             `Candidates: ${JSON.stringify(candidates.map(({ id, mediaType, title, overview, year, rating }) => ({ id, mediaType, title, overview, year, rating })))}`,
           ].join("\n\n"),
         }],
@@ -286,14 +275,13 @@ async function handleApi(request, response, pathname) {
   }
   if (request.method === "GET" && pathname === "/api/config") {
     sendJson(response, 200, {
-      region: process.env.DEFAULT_REGION || "CA",
+      region: REGION,
       llmConfigured: Boolean(process.env.GEMINI_API_KEY),
     });
     return;
   }
   if (request.method === "GET" && pathname === "/api/providers") {
-    const region = validateRegion(new URL(request.url, "http://localhost").searchParams.get("region") || "");
-    const providers = await getSupportedProviders(region);
+    const providers = await getSupportedProviders(REGION);
     sendJson(response, 200, { providers });
     return;
   }
@@ -323,7 +311,7 @@ async function handleApi(request, response, pathname) {
       sendJson(response, 200, { recommendations: [], usedModel: false, message: "No titles were found for those services. Try selecting more services." });
       return;
     }
-    const { picks, usedModel } = await getModelPicks(candidates, input.participants);
+    const { picks, usedModel } = await getModelPicks(candidates, input.suggestions);
     const byKey = new Map(candidates.map((candidate) => [`${candidate.mediaType}:${candidate.id}`, candidate]));
     const recommendations = await Promise.all(picks.map(async (pick) => {
       const candidate = byKey.get(`${pick.mediaType}:${pick.id}`);

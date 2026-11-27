@@ -4,16 +4,17 @@ A webOS TV app for collecting everyone's watch mood, then recommending movies an
 
 ## What it does
 
-- Select from Netflix, Amazon Prime Video, Crave, and Pluto TV when TMDB lists them in your country. Title availability comes from TMDB; selections are preferences, not sign-ins to those services.
-- Add up to eight viewers and enter each person's name and what they feel like watching.
-- Use browser speech recognition when the TV/browser provides and permits it, or type with the remote. LG Magic Remote microphone access varies by TV model and webOS version; the TV may deny microphone access to third-party apps, so text entry is always available.
+- Uses Canada as the fixed country/region for streaming availability.
+- Select from Netflix, Amazon Prime Video, Crave, and Pluto TV when TMDB lists them in Canada. Title availability comes from TMDB; selections are preferences, not sign-ins to those services.
+- Choose preset genre and mood/style pills, and add up to eight custom suggestions for what to watch.
+- Enter each suggestion with the remote keyboard. App microphone support has been removed because the TV denies speech-recognition access.
+- Navigate between controls with the Magic Remote arrow keys; press OK/Enter to activate buttons and Space/OK to toggle a focused service checkbox.
+- The app layout fills the TV viewport, uses larger controls on TV-sized screens, and can scroll when content exceeds the display.
 - Search TMDB for movies and series available on at least one selected service, including free/ad-supported Pluto TV listings, then ask Gemini to balance the group's requests and explain its picks.
 - If Gemini is not configured, show clearly labelled popular, well-rated picks instead.
 
 The app does not access streaming-service accounts or search their private catalogs. Availability is supplied by TMDB and may be incomplete or change. Only Netflix, Amazon Prime Video, Crave, and Pluto TV are included in the selectable-service list.
-When Gemini is configured, the backend sends the viewers' names and requests to Google's Gemini API to generate recommendations.
-
-If voice input reports that it is "not allowed", webOS has denied this app microphone access. This app uses the browser's speech-recognition API, not LG system voice control, and cannot override the TV's permission decision. Type with the Magic Remote keyboard; if its on-screen keyboard offers a microphone button, you can try that system-level dictation instead.
+When Gemini is configured, the backend sends the suggestions to Google's Gemini API to generate recommendations.
 
 ## Requirements
 
@@ -58,8 +59,8 @@ Gemini is optional; omit `GEMINI_API_KEY` to use the non-AI fallback. The backen
    This runs `ares-package ./app` and creates an `.ipk` file in the project directory. Alternatively, run `ares-package ./app` directly.
 4. In webOS Dev Manager, choose the generated `.ipk` file and install it on the TV, then launch the app.
 5. On the TV, enter the backend computer's LAN address and port (for example `http://192.168.1.20:3000`), then connect and select your streaming services.
-6. Add each viewer, enter their requests, and choose **Find something for us**.
-   When recommendations load, the app scrolls to the shortlist and focuses the first result for remote navigation. The shortlist is a section below the form, not a separate TV app tab.
+6. Add one or more suggestions, and choose **Find something for us**.
+   The shortlist appears below the form in the same page. The app does not automatically scroll or move focus when results load.
 
 The backend runs on the home computer; the TV app is packaged separately as an IPK. The backend currently also serves the app files for browser testing, so keep the `app/` folder beside `server.mjs` on the computer. The TV and backend computer must be on the same reachable network. Keep the backend on a trusted home network; it has no user authentication in this first version.
 
