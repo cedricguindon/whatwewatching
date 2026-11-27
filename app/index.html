@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#101218">
+    <title>What We Watching?</title>
+    <link rel="stylesheet" href="styles.css">
+  </head>
+  <body>
+    <main class="app-shell">
+      <header class="hero">
+        <p class="eyebrow">YOUR NEXT WATCH, TOGETHER</p>
+        <h1>What are <span>we watching?</span></h1>
+        <p class="intro">Bring everyone's mood to the couch. We'll find something you can stream.</p>
+      </header>
+
+      <section class="panel setup-panel" aria-labelledby="setup-heading">
+        <div class="section-heading">
+          <div>
+            <p class="step">FIRST, YOUR SERVICES</p>
+            <h2 id="setup-heading">Where can you watch?</h2>
+          </div>
+          <label class="region-control">
+            <span>Country</span>
+            <select id="region">
+              <option value="CA">Canada</option>
+              <option value="US">United States</option>
+              <option value="GB">United Kingdom</option>
+              <option value="AU">Australia</option>
+            </select>
+          </label>
+        </div>
+        <div class="backend-row">
+          <label for="backend-url">Backend address</label>
+          <input id="backend-url" type="url" inputmode="url" placeholder="http://192.168.1.20:3000">
+          <button id="connect-button" class="button button-muted">Connect</button>
+        </div>
+        <p class="helper">On your TV, enter the address of the computer running the What We Watching backend.</p>
+        <div id="provider-list" class="provider-list" aria-live="polite">
+          <p class="helper">Connect to the backend to load available streaming services.</p>
+        </div>
+        <p id="service-status" class="status" role="status"></p>
+      </section>
+
+      <section class="panel people-panel" aria-labelledby="people-heading">
+        <div class="section-heading">
+          <div>
+            <p class="step">THEN, EVERYONE'S IN</p>
+            <h2 id="people-heading">Who's choosing tonight?</h2>
+          </div>
+          <button id="add-person" class="button button-muted">+ Add viewer</button>
+        </div>
+        <div id="participants" class="participants"></div>
+        <p class="helper voice-note" id="voice-note">Tell us the kind of show you're in the mood for. Speech input appears when supported; you can always type instead.</p>
+        <button id="recommend-button" class="button button-primary">Find something for us</button>
+        <p id="recommendation-status" class="status" role="status"></p>
+      </section>
+
+      <section id="results-section" class="results-section" aria-labelledby="results-heading" hidden>
+        <div class="section-heading">
+          <div>
+            <p class="step">THE SHORTLIST</p>
+            <h2 id="results-heading">Try one of these</h2>
+          </div>
+          <span id="model-badge" class="model-badge"></span>
+        </div>
+        <div id="results" class="results-grid"></div>
+      </section>
+      <footer>Streaming availability via TMDB and may change. This product uses the TMDB API but is not endorsed or certified by TMDB. When configured, Gemini receives the viewers' names and requests to make recommendations. <span id="llm-note"></span></footer>
+    </main>
+    <template id="participant-template">
+      <article class="person-card">
+        <div class="person-card-top">
+          <label class="person-name-label">Viewer name<input class="person-name" type="text" maxlength="60" placeholder="Name"></label>
+          <button class="remove-person" type="button" aria-label="Remove viewer">Remove</button>
+        </div>
+        <label class="preferences-label">What sounds good?<textarea class="person-preferences" rows="2" maxlength="500" placeholder="Funny and light, a clever mystery, space adventures..."></textarea></label>
+        <button class="speech-button button button-muted" type="button" hidden>🎙 Speak your mood</button>
+        <p class="speech-status status" aria-live="polite"></p>
+      </article>
+    </template>
+    <script src="app.js"></script>
+  </body>
+</html>

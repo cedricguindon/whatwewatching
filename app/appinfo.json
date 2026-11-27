@@ -1,0 +1,11 @@
+{
+  "id": "com.whatwewatching.app",
+  "version": "1.0.0",
+  "vendor": "What We Watching",
+  "type": "web",
+  "main": "index.html",
+  "title": "What We Watching",
+  "icon": "icon.png",
+  "largeIcon": "large-icon.png",
+  "resolution": "1920x1080"
+}
