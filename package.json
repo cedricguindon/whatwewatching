@@ -5,6 +5,7 @@
   "type": "module",
   "scripts": {
     "start": "node server.mjs",
+    "package:webos": "ares-package ./app",
     "test": "node --test"
   },
   "engines": {
