@@ -59,6 +59,7 @@ Gemini is optional; omit `GEMINI_API_KEY` to use the non-AI fallback. The backen
 4. In webOS Dev Manager, choose the generated `.ipk` file and install it on the TV, then launch the app.
 5. On the TV, enter the backend computer's LAN address and port (for example `http://192.168.1.20:3000`), then connect and select your streaming services.
 6. Add each viewer, enter their requests, and choose **Find something for us**.
+   When recommendations load, the app scrolls to the shortlist and focuses the first result for remote navigation. The shortlist is a section below the form, not a separate TV app tab.
 
 The backend runs on the home computer; the TV app is packaged separately as an IPK. The backend currently also serves the app files for browser testing, so keep the `app/` folder beside `server.mjs` on the computer. The TV and backend computer must be on the same reachable network. Keep the backend on a trusted home network; it has no user authentication in this first version.
 

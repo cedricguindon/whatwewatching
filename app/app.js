@@ -195,11 +195,14 @@
       empty.className = "helper";
       empty.textContent = data.message || "No matches found. Try changing your services or requests.";
       elements.results.append(empty);
+      showResults();
       return;
     }
-    data.recommendations.forEach((item) => {
+    data.recommendations.forEach((item, index) => {
       const card = document.createElement("article");
       card.className = "result-card";
+      card.tabIndex = 0;
+      if (index === 0) card.id = "first-result";
       const poster = document.createElement("img");
       poster.className = "poster";
       poster.alt = "";
@@ -223,6 +226,14 @@
       card.append(poster, content);
       elements.results.append(card);
     });
+    showResults();
+  }
+
+  function showResults() {
+    const firstResult = document.getElementById("first-result");
+    const target = firstResult || document.getElementById("results-heading");
+    target.focus();
+    target.scrollIntoView({ block: "start" });
   }
 
   async function findRecommendations() {

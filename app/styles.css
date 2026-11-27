@@ -299,6 +299,12 @@ textarea {
   background: #11141b;
 }
 
+.result-card:focus-visible,
+#results-heading:focus-visible {
+  outline: 3px solid var(--accent);
+  outline-offset: 4px;
+}
+
 .poster {
   width: 76px;
   height: 114px;
